@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CGCLaundry - Portal</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Firebase Compat SDKs -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <!-- QRCode JS -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- App JS Logic -->
+  <script defer src="app.js"></script>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div id="loader" class="loader-overlay">
+    <div class="loader"></div>
+  </div>
+
+  <!-- Main App Container -->
+  <div id="app">
+
+    <!-- AUTHENTICATION VIEW -->
+    <div id="auth-view" class="auth-container">
+      <div class="auth-card">
+        <div class="auth-header">
+          <i class="fa-solid fa-soap auth-logo"></i>
+          <h1 class="auth-title">CGCLaundry</h1>
+          <p class="auth-subtitle" id="auth-subtitle-text">Laundry Management System</p>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form">
+          <div class="form-group">
+            <label for="login-email">Email Address</label>
+            <input type="email" id="login-email" class="form-input" placeholder="e.g. name@cgc.edu" required>
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" class="form-input" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-login">Login</button>
+          <div class="auth-toggle">
+            Don't have an account? <a href="#" id="go-to-register">Sign Up (Students Only)</a>
+          </div>
+        </form>
+
+        <!-- Student Registration Form (Hidden by default) -->
+        <form id="register-form" style="display: none;">
+          <div class="form-group">
+            <label for="reg-name">Full Name</label>
+            <input type="text" id="reg-name" class="form-input" placeholder="e.g. Arvind Kumar" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-hostelid">Hostel ID</label>
+            <input type="text" id="reg-hostelid" class="form-input" placeholder="e.g. T-33" style="text-transform: uppercase;" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-hostelname">Hostel Name</label>
+            <select id="reg-hostelname" class="form-input" required>
+              <option value="" disabled selected>Select Hostel</option>
+              <option value="Shantikunj">Shantikunj</option>
+              <option value="Sadbhavna">Sadbhavna</option>
+              <option value="Sukhsagar">Sukhsagar</option>
+              <option value="Sukhmani">Sukhmani</option>
+              <option value="Kalpana">Kalpana</option>
+              <option value="Basera">Basera</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-row" style="display: flex; gap: 12px;">
+            <div class="form-group" style="flex: 2;">
+              <label for="reg-room">Room No.</label>
+              <input type="text" id="reg-room" class="form-input" placeholder="302" required>
+            </div>
+            <div class="form-group" style="flex: 3;">
+              <label for="reg-whatsapp">WhatsApp No.</label>
+              <input type="tel" id="reg-whatsapp" class="form-input" placeholder="e.g. 9876543210" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="reg-email">Email Address</label>
+            <input type="email" id="reg-email" class="form-input" placeholder="e.g. arvind@cgc.edu" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Password</label>
+            <input type="password" id="reg-password" class="form-input" placeholder="Min. 6 characters" required>
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-register">Create Account</button>
+          <div class="auth-toggle">
+            Already have an account? <a href="#" id="go-to-login">Log In</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MAIN DASHBOARD VIEW -->
+    <div id="dashboard-view" class="dashboard-layout" style="display: none;">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <i class="fa-solid fa-soap sidebar-logo-icon"></i>
+          <span class="sidebar-logo-text">CGCLaundry</span>
+        </div>
+
+        <!-- Warden Sidebar Options -->
+        <ul id="menu-warden" class="sidebar-menu" style="display: none;">
+          <li class="menu-item active" data-tab="warden-approvals">
+            <i class="fa-solid fa-user-check"></i> Pending Approvals
+          </li>
+          <li class="menu-item" data-tab="warden-students">
+            <i class="fa-solid fa-user-graduate"></i> Registered Students
+          </li>
+        </ul>
+
+        <!-- Staff Sidebar Options -->
+        <ul id="menu-staff" class="sidebar-menu" style="display: none;">
+          <li class="menu-item active" data-tab="staff-dashboard">
+            <i class="fa-solid fa-gauge"></i> Dashboard
+          </li>
+          <li class="menu-item" data-tab="staff-collection">
+            <i class="fa-solid fa-plus"></i> New Collection
+          </li>
+          <li class="menu-item" data-tab="staff-return">
+            <i class="fa-solid fa-rotate-left"></i> Return Clothes
+          </li>
+          <li class="menu-item" data-tab="staff-history">
+            <i class="fa-solid fa-clock-rotate-left"></i> Order History
+          </li>
+        </ul>
+
+        <!-- Student Sidebar Options -->
+        <ul id="menu-student" class="sidebar-menu" style="display: none;">
+          <li class="menu-item active" data-tab="student-card">
+            <i class="fa-solid fa-address-card"></i> Laundry Card
+          </li>
+          <li class="menu-item" data-tab="student-orders">
+            <i class="fa-solid fa-shirt"></i> My Orders
+          </li>
+        </ul>
+
+        <!-- Sidebar Footer -->
+        <div class="sidebar-footer">
+          <div class="user-profile-summary">
+            <div class="user-avatar" id="profile-avatar">U</div>
+            <div class="user-info">
+              <span class="user-name" id="profile-name">User Name</span>
+              <span class="user-role" id="profile-role">Role</span>
+            </div>
+          </div>
+          <button id="btn-logout" class="btn btn-danger" style="width: 100%; padding: 8px 16px; font-size: 13px;">
+            <i class="fa-solid fa-right-from-bracket"></i> Logout
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Dashboard Panel -->
+      <main class="main-content">
+        <header class="top-bar">
+          <h2 class="page-title" id="page-title-text">Dashboard</h2>
+        </header>
+
+        <!-- Content Area -->
+        <div class="content-body">
+
+          <!-- WARDEN TAB: PENDING APPROVALS -->
+          <div id="tab-warden-approvals" class="tab-content warden-tab">
+            <div class="content-card">
+              <div class="card-header" style="flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; width: 100%;">
+                <h3 class="card-title">Student Registration Requests</h3>
+                <select id="filter-warden-approvals-hostel" class="form-input" style="max-width: 220px; padding: 8px 12px; font-size: 13px;">
+                  <option value="">All Hostels</option>
+                </select>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Student Details</th>
+                      <th>Hostel Info</th>
+                      <th>Registered On</th>
+                      <th style="text-align: right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="warden-approvals-list">
+                    <tr>
+                      <td colspan="4" style="text-align: center; color: var(--text-light);">Loading pending requests...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- WARDEN TAB: REGISTERED STUDENTS -->
+          <div id="tab-warden-students" class="tab-content warden-tab" style="display: none;">
+            <div class="content-card">
+              <div class="card-header" style="flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; width: 100%;">
+                <h3 class="card-title">All Hostel Students</h3>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+                  <input type="text" id="search-warden-students" class="form-input" placeholder="Search by name or Hostel ID..." style="max-width: 220px; padding: 8px 12px; font-size: 13px;">
+                  <select id="filter-warden-students-hostel" class="form-input" style="max-width: 200px; padding: 8px 12px; font-size: 13px;">
+                    <option value="">All Hostels</option>
+                  </select>
+                  <button class="btn btn-danger" id="btn-warden-clear-all-students" style="padding: 8px 16px; font-size: 13px;">
+                    <i class="fa-solid fa-user-slash"></i> Clear All Students
+                  </button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Student Details</th>
+                      <th>Hostel Info</th>
+                      <th>Created At</th>
+                      <th>Status</th>
+                      <th style="text-align: right;">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="warden-students-list">
+                    <tr>
+                      <td colspan="4" style="text-align: center; color: var(--text-light);">Loading students list...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+
+
+          <!-- STAFF TAB: DASHBOARD -->
+          <div id="tab-staff-dashboard" class="tab-content staff-tab" style="display: none;">
+            <!-- Real-time Stats -->
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-info">
+                  <span class="stat-label">Collected Today</span>
+                  <span class="stat-value" id="staff-stat-collected">0</span>
+                </div>
+                <div class="stat-icon" style="background-color: #ffe8cc; color: #ff922b;">
+                  <i class="fa-solid fa-arrow-down-long"></i>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-info">
+                  <span class="stat-label">Returned Today</span>
+                  <span class="stat-value" id="staff-stat-returned">0</span>
+                </div>
+                <div class="stat-icon" style="background-color: #ebfbee; color: var(--success-green);">
+                  <i class="fa-solid fa-arrow-up-long"></i>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-info">
+                  <span class="stat-label">Pending Return</span>
+                  <span class="stat-value" id="staff-stat-pending">0</span>
+                </div>
+                <div class="stat-icon" style="background-color: #e8f4fd; color: var(--primary-blue);">
+                  <i class="fa-solid fa-spinner"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Operations Summary -->
+            <div class="content-card">
+              <div class="card-header">
+                <h3 class="card-title">Today's Quick Operations</h3>
+              </div>
+              <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                <button class="btn btn-primary" onclick="switchTab('staff-collection')" style="flex: 1; min-width: 200px; height: 100px; font-size: 16px; gap: 12px;">
+                  <i class="fa-solid fa-basket-shopping" style="font-size: 24px;"></i> New Collection
+                </button>
+                <button class="btn btn-outline" onclick="switchTab('staff-return')" style="flex: 1; min-width: 200px; height: 100px; font-size: 16px; gap: 12px;">
+                  <i class="fa-solid fa-arrow-rotate-left" style="font-size: 24px;"></i> Return Clothes
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- STAFF TAB: NEW COLLECTION -->
+          <div id="tab-staff-collection" class="tab-content staff-tab" style="display: none;">
+            <div class="content-card">
+              <div class="card-header">
+                <h3 class="card-title">Student Lookup</h3>
+              </div>
+              <div class="search-row">
+                <input type="text" id="staff-search-student-id" class="form-input" placeholder="Enter student Hostel ID (e.g. T-33)..." style="text-transform: uppercase;">
+                <button class="btn btn-primary" id="btn-staff-search-student" style="width: auto;">Search 🔍</button>
+              </div>
+              <!-- Student Search Result Card -->
+              <div id="staff-student-details-card" style="display: none; background-color: #fafbfc; border: 1.5px solid #e2e8f0; border-radius: var(--border-radius-md); padding: 16px; margin-bottom: 24px;">
+                <h4 style="margin-bottom: 8px;" id="staff-search-student-name">Student Name</h4>
+                <p style="font-size: 13px; color: var(--text-light); margin-bottom: 4px;" id="staff-search-student-info">Tagore Hostel • Room 302</p>
+                <span class="badge badge-approved" id="staff-search-student-badge">Approved</span>
+              </div>
+            </div>
+
+            <!-- Items Select Area (Visible only after selecting student) -->
+            <div id="staff-collection-items-area" class="content-card" style="display: none;">
+              <div class="card-header">
+                <h3 class="card-title">Garment Quantities</h3>
+              </div>
+              <div class="items-grid">
+                <div class="item-counter-card">
+                  <span class="item-name">Shirts 👕</span>
+                  <div class="counter-controls">
+                    <button class="counter-btn" onclick="decrementCount('shirts')">-</button>
+                    <span class="counter-value" id="count-shirts">0</span>
+                    <button class="counter-btn" onclick="incrementCount('shirts')">+</button>
+                  </div>
+                </div>
+                <div class="item-counter-card">
+                  <span class="item-name">Pants 👖</span>
+                  <div class="counter-controls">
+                    <button class="counter-btn" onclick="decrementCount('pants')">-</button>
+                    <span class="counter-value" id="count-pants">0</span>
+                    <button class="counter-btn" onclick="incrementCount('pants')">+</button>
+                  </div>
+                </div>
+                <div class="item-counter-card">
+                  <span class="item-name">Bedsheets 🛏️</span>
+                  <div class="counter-controls">
+                    <button class="counter-btn" onclick="decrementCount('bedsheets')">-</button>
+                    <span class="counter-value" id="count-bedsheets">0</span>
+                    <button class="counter-btn" onclick="incrementCount('bedsheets')">+</button>
+                  </div>
+                </div>
+                <div class="item-counter-card">
+                  <span class="item-name">Others 🧺</span>
+                  <div class="counter-controls">
+                    <button class="counter-btn" onclick="decrementCount('others')">-</button>
+                    <span class="counter-value" id="count-others">0</span>
+                    <button class="counter-btn" onclick="incrementCount('others')">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Notes & Token details -->
+              <div class="form-group">
+                <label for="staff-collection-token">Assign Token Number</label>
+                <input type="text" id="staff-collection-token" class="form-input" placeholder="e.g. 0042" required>
+              </div>
+              <div class="form-group">
+                <label for="staff-collection-notes">Notes (Optional)</label>
+                <input type="text" id="staff-collection-notes" class="form-input" placeholder="e.g. torn sleeve, color fade...">
+              </div>
+
+              <button class="btn btn-primary" id="btn-staff-submit-collection">Submit Collection</button>
+            </div>
+          </div>
+
+          <!-- STAFF TAB: RETURN CLOTHES -->
+          <div id="tab-staff-return" class="tab-content staff-tab" style="display: none;">
+            <div class="content-card">
+              <div class="card-header">
+                <h3 class="card-title">Laundry Delivery</h3>
+              </div>
+              <div class="search-row">
+                <input type="text" id="staff-return-student-id" class="form-input" placeholder="Enter student Hostel ID (e.g. T-33)..." style="text-transform: uppercase;">
+                <button class="btn btn-primary" id="btn-staff-search-return" style="width: auto;">Search 🔍</button>
+              </div>
+
+              <!-- Active order found details -->
+              <div id="staff-return-order-card" style="display: none; background-color: #fafbfc; border: 1.5px solid #e2e8f0; border-radius: var(--border-radius-md); padding: 24px; margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                  <div>
+                    <h4 id="staff-return-name" style="margin-bottom: 4px;">Student Name</h4>
+                    <p style="font-size: 13px; color: var(--text-light);" id="staff-return-hostel">Tagore Hostel • Room 302</p>
+                  </div>
+                  <span class="badge badge-collected" style="font-size: 12px; padding: 6px 12px;">Token #<span id="staff-return-token-val">0000</span></span>
+                </div>
+                <div style="margin-bottom: 20px;">
+                  <h5 style="font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--text-light);">Clothes details:</h5>
+                  <ul id="staff-return-items-list" style="list-style: none; padding-left: 0; font-size: 14px;">
+                    <li>Shirts: 0</li>
+                  </ul>
+                  <p style="font-size: 12px; margin-top: 12px; font-style: italic; color: var(--text-light);" id="staff-return-notes">Notes: None</p>
+                </div>
+                <button class="btn btn-success" id="btn-staff-submit-return" style="width: 100%;">Mark as Returned 📦</button>
+              </div>
+
+              <div id="staff-return-notfound" style="display: none; text-align: center; padding: 24px; color: var(--error-red);">
+                <i class="fa-regular fa-circle-xmark" style="font-size: 40px; margin-bottom: 12px;"></i>
+                <p id="staff-return-notfound-text">No active order found for student</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- STAFF TAB: ORDER HISTORY -->
+          <div id="tab-staff-history" class="tab-content staff-tab" style="display: none;">
+            <div class="content-card">
+              <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+                <h3 class="card-title">Staff Operations Log</h3>
+                <button class="btn btn-danger" id="btn-staff-clear-history" style="width: auto; padding: 6px 12px; font-size: 12px;">
+                  <i class="fa-solid fa-trash-can"></i> Clear History
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Token</th>
+                      <th>Student Info</th>
+                      <th>Total Items</th>
+                      <th>Status</th>
+                      <th>Timestamps</th>
+                    </tr>
+                  </thead>
+                  <tbody id="staff-history-list">
+                    <tr>
+                      <td colspan="5" style="text-align: center; color: var(--text-light);">Loading operations log...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- STUDENT TAB: LAUNDRY CARD -->
+          <div id="tab-student-card" class="tab-content student-tab" style="display: none;">
+            <div class="content-card" style="max-width: 440px; margin: 0 auto;">
+              <!-- Expiry Alert Banner -->
+              <div id="student-status-banner-el" class="student-status-banner" style="display: none;">
+                Loading...
+              </div>
+
+              <div class="student-qr-container">
+                <div id="qrcode"></div>
+                <!-- Pending Placeholder -->
+                <div id="qr-pending-placeholder" class="qr-placeholder qr-pending-approval" style="display: none;">
+                  <i class="fa-regular fa-clock" style="font-size: 48px; margin-bottom: 16px;"></i>
+                  <strong>Warden Approval Pending</strong>
+                  <span style="font-size: 11px; margin-top: 8px;">QR will active post warden confirmation</span>
+                </div>
+                <h3 style="font-size: 20px; font-weight: 700; text-align: center; margin-top: 16px;" id="student-card-name">Student Name</h3>
+                <p style="font-size: 14px; color: var(--text-light); text-align: center; margin-top: 4px;" id="student-card-id">Hostel ID: T-33</p>
+                <p style="font-size: 12px; color: var(--text-light); text-align: center; margin-top: 2px;" id="student-card-hostel">Tagore Hostel • Room 302</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- STUDENT TAB: MY ORDERS -->
+          <div id="tab-student-orders" class="tab-content student-tab" style="display: none;">
+            <div class="content-card">
+              <div class="card-header">
+                <h3 class="card-title">Your Laundry Activity</h3>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Token</th>
+                      <th>Clothes details</th>
+                      <th>Status</th>
+                      <th>Timestamps</th>
+                    </tr>
+                  </thead>
+                  <tbody id="student-orders-list">
+                    <tr>
+                      <td colspan="4" style="text-align: center; color: var(--text-light);">Loading orders...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+
+  </div>
+
+</body>
+</html>
